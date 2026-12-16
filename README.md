@@ -48,6 +48,18 @@ En PowerShell, usar `$env:DATABASE_URL = '...'`. La aplicación lee las variable
 
 ## Docker y Coolify
 
+Para desplegar con Compose en Coolify, seleccionar **Docker Compose** como método de construcción, establecer el directorio base en `/spectral_api` si la raíz del repositorio es `spectral_db`, y la ubicación del archivo Compose en `/docker-compose.yaml` relativa a esa base. Configurar `DATABASE_URL` y, si hace falta, `CORS_ORIGINS` en las variables de entorno de Coolify. Asignar al servicio `api` un dominio que dirija al puerto interno **8000**. El archivo incluye una comprobación de salud que consulta `/health/ready`. El puerto no se publica directamente en el servidor: el acceso se configura mediante el dominio y el proxy de Coolify.
+
+Para probar Compose en el equipo local, copiar `.env.example` a `.env`, configurar la conexión y ejecutar:
+
+```bash
+docker compose -f docker-compose.yaml -f docker-compose.local.yaml up --build
+```
+
+El archivo adicional publica el puerto únicamente en `127.0.0.1:8000`. PostgreSQL debe ser accesible desde el contenedor; `localhost` en `DATABASE_URL` se refiere al propio contenedor. Para parar los servicios, ejecutar `docker compose -f docker-compose.yaml -f docker-compose.local.yaml down`.
+
+También se puede desplegar sin Compose:
+
 El directorio de construcción es `spectral_api` y el Dockerfile está en su raíz. En Coolify, seleccionar el método de construcción Dockerfile, configurar la ruta base como `/spectral_api` si el repositorio raíz es `spectral_db`, y la ubicación del Dockerfile como `/Dockerfile` relativa a esa base. Configurar `DATABASE_URL` como variable de ejecución y `8000` en **Ports Exposes**. El proceso escucha en `0.0.0.0:8000`. Configurar el dominio y, si se desea, una comprobación HTTP en `/health/ready` por el puerto 8000.
 
 Si se construye localmente desde este directorio:
