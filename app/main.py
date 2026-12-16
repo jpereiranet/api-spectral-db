@@ -8,7 +8,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from psycopg.rows import dict_row
 
-app = FastAPI(title="Spectral Catalogue API", version="1.0.0")
+app = FastAPI(title="Spectral Catalogue API", version="1.0.0", docs_url=None, redoc_url=None, openapi_url=None)
 origins = [origin.strip() for origin in os.environ.get("CORS_ORIGINS", "").split(",") if origin.strip()]
 if origins:
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=["GET"], allow_headers=["*"])

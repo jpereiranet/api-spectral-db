@@ -21,18 +21,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA spectral TO spectral_reader;
 
 Los permisos sobre tablas nuevas deben gestionarse también al crear futuras migraciones. Cada transacción de la API se abre además en modo `READ ONLY`.
 
-## Rutas
-
-- `GET /v1/collections`: todas las colecciones, con recuentos por tipo.
-- `GET /v1/collections/{id}/spectra`: elementos de la colección. Admite `limit` (1–500; por defecto 100), `offset` (por defecto 0), `spectrum_type=reflectance|illumination` e `include_values=true` para incluir vectores, autoría y detalles.
-- `GET /v1/spectra/{id}`: espectro completo, malla, autoría y metadatos disponibles.
-- `GET /v1/illuminations`: fuentes e iluminantes de referencia, con la misma paginación y opción `include_values`.
-- `GET /health/live`: comprueba que el proceso responde. `GET /health/ready` comprueba además el acceso al catálogo en PostgreSQL.
-- `GET /docs`: documentación interactiva OpenAPI; `/openapi.json` proporciona el esquema.
-
-Las listas paginadas devuelven `items`, `total`, `limit` y `offset`, ordenadas por identificador. Los identificadores son los de la base actual. Un recurso inexistente devuelve 404, los parámetros inválidos 422 y la indisponibilidad de la base 503.
-
-La malla regular incluye `start_nm`, `step_nm`, `end_nm` y `sample_count`, con `wavelengths_nm: null` en el detalle. Para una malla irregular, `start_nm` y `step_nm` son nulos y `wavelengths_nm` contiene todas las posiciones. Los valores conservan su orden. Un dato desconocido se devuelve como `null`; el proveedor de los datos de iluminación no se presenta como autor. Los iluminantes cargados son candidatos y su selección se comunica en `selection_status`.
+La documentacion interactiva y el esquema OpenAPI no estan habilitados.
 
 ## Ejecución local
 

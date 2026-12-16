@@ -55,3 +55,10 @@ def test_missing_database_configuration(monkeypatch):
     client = TestClient(app)
     assert client.get("/health/live").status_code == 200
     assert client.get("/health/ready").status_code == 503
+
+
+def test_documentation_routes_are_not_published():
+    client = TestClient(app)
+    for path in ("/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"):
+        assert client.get(path).status_code == 404
+    assert client.get("/health/live").status_code == 200
