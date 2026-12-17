@@ -3,6 +3,7 @@ import os
 
 import pytest
 from fastapi.testclient import TestClient
+import psycopg
 
 from app.main import app
 
@@ -55,6 +56,34 @@ def test_missing_database_configuration(monkeypatch):
     client = TestClient(app)
     assert client.get("/health/live").status_code == 200
     assert client.get("/health/ready").status_code == 503
+
+
+def test_palettes_and_associated_spectra(client):
+    response = client.get("/v1/palettes")
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total"] == len(data["items"])
+    with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+        expected = conn.execute("SELECT id FROM spectral.palette ORDER BY name, id").fetchall()
+        assert [p["id"] for p in data["items"]] == [r[0] for r in expected]
+        samples = [next((p for p in data["items"] if p["pigment_count"] > 0), None),
+                   next((p for p in data["items"] if p["pigment_count"] == 0), None)]
+        for palette in (p for p in samples if p is not None):
+            entries = conn.execute("SELECT id, spectrum_id, position FROM spectral.palette_entry "
+                                   "WHERE palette_id=%s ORDER BY position, id", (palette["id"],)).fetchall()
+            assert palette["pigment_count"] == len(entries)
+            assert client.get(f"/v1/palettes/{palette['id']}").json() == palette
+            result = client.get(f"/v1/palettes/{palette['id']}/spectra", params={"limit": 1}).json()
+            assert result["total"] == len(entries)
+            assert [(x["palette_entry_id"], x["id"], x["position"]) for x in result["items"]] == entries[:1]
+            if entries:
+                full = client.get(f"/v1/palettes/{palette['id']}/spectra", params={"include_values": True}).json()
+                assert "spectral_values" in full["items"][0]
+                second = client.get(f"/v1/palettes/{palette['id']}/spectra", params={"limit": 1, "offset": 1}).json()
+                assert [(x["palette_entry_id"], x["id"], x["position"]) for x in second["items"]] == entries[1:2]
+    assert client.get('/v1/palettes/999999999').status_code == 404
+    assert client.get('/v1/palettes/999999999/spectra').status_code == 404
+    assert client.get('/v1/palettes/1/spectra', params={'limit': 0}).status_code == 422
 
 
 def test_documentation_routes_are_not_published():

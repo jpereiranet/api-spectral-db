@@ -100,6 +100,45 @@ def collections():
     return {"items": rows, "total": len(rows)}
 
 
+PALETTE_COLUMNS = "p.id, p.key, p.name, p.type, p.style, p.region, p.approximate_start_year, p.approximate_end_year, p.collection_id"
+
+
+@app.get("/v1/palettes", tags=["palettes"])
+def palettes():
+    with database() as conn:
+        rows = conn.execute("SELECT " + PALETTE_COLUMNS + ", count(e.id) AS pigment_count "
+                            "FROM spectral.palette p LEFT JOIN spectral.palette_entry e ON e.palette_id=p.id "
+                            "GROUP BY p.id ORDER BY p.name, p.id").fetchall()
+    return {"items": rows, "total": len(rows)}
+
+
+@app.get("/v1/palettes/{palette_id}", tags=["palettes"])
+def palette_detail(palette_id: int):
+    with database() as conn:
+        row = conn.execute("SELECT " + PALETTE_COLUMNS + ", count(e.id) AS pigment_count "
+                           "FROM spectral.palette p LEFT JOIN spectral.palette_entry e ON e.palette_id=p.id "
+                           "WHERE p.id=%s GROUP BY p.id", (palette_id,)).fetchone()
+    if not row:
+        raise HTTPException(status_code=404, detail="Palette not found")
+    return row
+
+
+@app.get("/v1/palettes/{palette_id}/spectra", tags=["palettes"])
+def palette_spectra(palette_id: int, limit: PageSize = 100, offset: Offset = 0,
+                    include_values: bool = False):
+    with database() as conn:
+        if not conn.execute("SELECT 1 FROM spectral.palette WHERE id=%s", (palette_id,)).fetchone():
+            raise HTTPException(status_code=404, detail="Palette not found")
+        total = conn.execute("SELECT count(*) AS n FROM spectral.palette_entry WHERE palette_id=%s",
+                             (palette_id,)).fetchone()["n"]
+        columns = SPECTRUM_SUMMARY + (", " + SPECTRUM_DETAIL if include_values else "")
+        rows = conn.execute("SELECT " + columns + ", e.id AS palette_entry_id, e.position " + SPECTRUM_FROM +
+                            " JOIN spectral.palette_entry e ON e.spectrum_id=s.id "
+                            "WHERE e.palette_id=%s ORDER BY e.position, e.id LIMIT %s OFFSET %s",
+                            (palette_id, limit, offset)).fetchall()
+    return {"items": [spectrum(r, include_values) for r in rows], "total": total, "limit": limit, "offset": offset}
+
+
 @app.get("/v1/collections/{collection_id}/spectra", tags=["collections"])
 def collection_spectra(collection_id: int, limit: PageSize = 100, offset: Offset = 0,
                        include_values: bool = False, spectrum_type: SpectrumType | None = None):

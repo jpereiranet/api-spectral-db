@@ -12,6 +12,22 @@ La API devuelve JSON UTF-8 y ofrece consultas HTTP `GET`. La URL base depende de
 
 Los valores del ejemplo son ilustrativos. `id` identifica la colección en la base actual; puede cambiar si se reinicializa el catálogo. Las colecciones incluyen tanto reflectancias como iluminación.
 
+## Paletas
+
+`GET /v1/palettes` devuelve todas las paletas, ordenadas por nombre y por ID en caso de empate, en un objeto con `items` y `total`. `GET /v1/palettes/{palette_id}` devuelve una paleta por su ID. Cada objeto contiene:
+
+```json
+{
+  "id": 1, "key": "ejemplo", "name": "Paleta de ejemplo", "type": "historical",
+  "style": null, "region": null, "approximate_start_year": null,
+  "approximate_end_year": null, "collection_id": null, "pigment_count": 2
+}
+```
+
+Los datos son ilustrativos. `type` es `historical` o `commercial`. Los campos opcionales pueden ser `null`; los años son aproximados. `pigment_count` cuenta las entradas asociadas, incluidas las repetidas si una paleta contiene varias entradas para el mismo espectro. Una paleta sin entradas tiene un recuento de cero.
+
+`GET /v1/palettes/{palette_id}/spectra` devuelve los pigmentos asociados a una paleta como espectros. Admite `limit`, `offset` e `include_values` con las mismas reglas que el listado de espectros de colección. La respuesta contiene `items`, `total`, `limit` y `offset`; `total` cuenta las entradas de la paleta. Cada elemento tiene los campos habituales de un espectro más `palette_entry_id`, identificador de la asociación, y `position`, su posición en la paleta. Los resultados se ordenan por `position` ascendente y después por `palette_entry_id`. Una paleta vacía devuelve `items: []` y `total: 0`. Con `include_values=true` se incluyen los valores espectrales y los demás campos de detalle.
+
 ## Listado de espectros de una colección
 
 `GET /v1/collections/{collection_id}/spectra`
@@ -59,7 +75,7 @@ Los campos desconocidos o que no corresponden al tipo de espectro son `null`; `i
 
 `GET /health/live` comprueba el proceso y `GET /health/ready` comprueba también el acceso al catálogo; ambos devuelven `{"status":"ok"}` cuando están disponibles.
 
-- `404`: colección o espectro no encontrado.
+- `404`: colección, paleta o espectro no encontrado.
 - `422`: identificador o parámetros de consulta inválidos.
 - `503`: configuración o conexión a la base de datos no disponible.
 - `405`: método no permitido.
