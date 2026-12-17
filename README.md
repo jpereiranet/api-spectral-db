@@ -28,7 +28,7 @@ Los permisos sobre tablas nuevas deben gestionarse también al crear futuras mig
 - `GET /v1/spectra/{id}`: espectro completo, malla, autoría y metadatos disponibles.
 - `GET /v1/illuminations`: fuentes e iluminantes de referencia, con la misma paginación y opción `include_values`.
 - `GET /health/live`: comprueba que el proceso responde. `GET /health/ready` comprueba además el acceso al catálogo en PostgreSQL.
-- `GET /docs`: documentación interactiva OpenAPI; `/openapi.json` proporciona el esquema.
+- El contrato de integración está documentado localmente en [API_CONTRATO.md](API_CONTRATO.md). Las rutas de documentación interactiva y OpenAPI están deshabilitadas.
 
 Las listas paginadas devuelven `items`, `total`, `limit` y `offset`, ordenadas por identificador. Los identificadores son los de la base actual. Un recurso inexistente devuelve 404, los parámetros inválidos 422 y la indisponibilidad de la base 503.
 
